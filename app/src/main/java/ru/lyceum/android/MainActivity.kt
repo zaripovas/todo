@@ -1,26 +1,31 @@
 package ru.lyceum.android
 
 import android.os.Bundle
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.TextField
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.lyceum.android.ui.theme.LyceumCourseTheme
 
@@ -32,7 +37,7 @@ class MainActivity : ComponentActivity() {
             LyceumCourseTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
-                        TextFieldExample()
+                        TodoScreen()
                     }
                 }
             }
@@ -40,68 +45,105 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class UiState(val message: String) {
-    WRONG("Wrong password!"),
-    SHORT("Password must be 6 digits or more"),
-    SUCCESS("Password cofirmed!")
-}
+data class TodoItem(
+    val id: Int,
+    val title: String,
+    val isDone: Boolean = false
+)
 
 @Composable
-fun TextFieldExample() {
-    var firstPassword by remember { mutableStateOf("") }
-    var secondPassword by remember { mutableStateOf("") }
-    var state by remember { mutableStateOf<UiState?>(null) }
+fun TodoScreen(modifier: Modifier = Modifier) {
+
+    val tasks = remember {
+        mutableStateListOf<TodoItem>()
+    }
+
+    var newTask by remember {
+        mutableStateOf("")
+    }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(32.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        OutlinedTextField(
-            value = firstPassword,
-            onValueChange = { firstPassword = it },
-            label = { Text("Password") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password
-            )
+
+        Text(
+            text = "Мои дела",
+            fontSize = 28.sp
         )
 
-        OutlinedTextField(
-            value = secondPassword,
-            onValueChange = { secondPassword = it },
-            label = { Text("Confirm password") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password
-            )
-        )
-
-        Button(
-            onClick = {
-                state = if (firstPassword != secondPassword) {
-                    UiState.WRONG
-                } else if (firstPassword.length < 6) {
-                    UiState.SHORT
-                } else {
-                    UiState.SUCCESS
-                }
-            },
-            enabled = firstPassword.isNotBlank() && secondPassword.isNotBlank()
+        Row(
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Check")
+
+            TextField(
+                value = newTask,
+                onValueChange = {
+                    newTask = it
+                },
+                label = {
+                    Text("Новая задача")
+                },
+                modifier = Modifier.weight(1f)
+            )
+
+            Button(
+                onClick = {
+                    if (newTask.isNotBlank()) {
+
+                        val nextId =
+                            (tasks.maxOfOrNull { it.id } ?: 0) + 1
+
+                        tasks.add(
+                            TodoItem(
+                                id = nextId,
+                                title = newTask
+                            )
+                        )
+
+                        newTask = ""
+                    }
+                }
+            ) {
+                Text("+")
+            }
         }
 
-        state?.let {
-            Text(it.message)
+        Text("Список задач:")
+
+        LazyColumn {
+            itemsIndexed(tasks) { index, task ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = task.isDone,
+                        onCheckedChange = {
+                            tasks[index] = task.copy(
+                                isDone = it
+                            )
+                        }
+                    )
+                    Text(
+                        text = task.title,
+                        modifier = Modifier.weight(1f),
+                        textDecoration =
+                            if (task.isDone)
+                                TextDecoration.LineThrough
+                            else
+                                TextDecoration.None
+                    )
+                    Button(
+                        onClick = {
+                            tasks.removeAt(index)
+                        }
+                    ) {
+                        Text("Удалить")
+                    }
+                }
+            }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun TextFieldExamplePreview() {
-    TextFieldExample()
 }
